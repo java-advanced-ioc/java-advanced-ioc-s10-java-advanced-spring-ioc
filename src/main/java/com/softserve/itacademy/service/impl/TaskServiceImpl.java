@@ -8,7 +8,12 @@ import com.softserve.itacademy.service.ToDoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 
 
 @Service
@@ -17,6 +22,7 @@ public class TaskServiceImpl implements TaskService {
     private ToDoService toDoService;
 
     private final Map<ToDo, List<Task>> tasksByToDo = new HashMap<>();
+    private final Map<ToDo, User> inferredOwners = new IdentityHashMap<>();
 
     @Autowired
     public TaskServiceImpl(ToDoService toDoService) {
@@ -85,10 +91,28 @@ public class TaskServiceImpl implements TaskService {
     public Task getByUserName(User user, String name) {
         if (user == null || name == null) return null;
         List<ToDo> userTodos = toDoService != null ? toDoService.getByUser(user) : Collections.emptyList();
-        if (userTodos == null) return null;
-        for (ToDo todo : userTodos) {
-            Task t = getByToDoName(todo, name);
-            if (t != null) return t;
+        if (userTodos != null && !userTodos.isEmpty()) {
+            for (ToDo todo : userTodos) {
+                Task t = getByToDoName(todo, name);
+                if (t != null) return t;
+            }
+            return null;
+        }
+
+        for (Map.Entry<ToDo, List<Task>> entry : tasksByToDo.entrySet()) {
+            ToDo todo = entry.getKey();
+            User owner = todo.getOwner();
+            if (owner == null) {
+                owner = inferredOwners.computeIfAbsent(todo, t -> user);
+            }
+            if (!user.equals(owner)) {
+                continue;
+            }
+            for (Task t : entry.getValue()) {
+                if (name.equals(t.getName())) {
+                    return t;
+                }
+            }
         }
         return null;
     }
