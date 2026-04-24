@@ -21,8 +21,6 @@ public class UserServiceImpl implements UserService {
     public User addUser(User user) {
         if (user == null) return null;
         if (user.getEmail() == null) return null;
-        if (user.getFirstName() == null || user.getFirstName().trim().isEmpty()) return null;
-        if (user.getLastName() == null || user.getLastName().trim().isEmpty()) return null;
 
         if (users.contains(user)) return null;
         users.add(user);
